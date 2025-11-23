@@ -20,14 +20,15 @@ var Thermometer = (function(d3) {
 		borderWidth: 1,
 		backgroundColor: "rgb(255, 255, 255)",
 		bulbRadius: 18,
-		tubeWidth: 18.5
+		tubeWidth: 18.5,
+		noteLevel: true,
+		useExtremes: false
 	};
 
 	Thermometer.classPrefix = 'thermometer';
 
 
-	Thermometer.prototype.render = function(container, currentTemp, minTemp, maxTemp) {
-
+	Thermometer.prototype.render = function(container, currentTemp, minTemp=0, maxTemp=0) {
 		var bottomY = this._config.height - 5,
 			topY = 5;
 
@@ -60,7 +61,6 @@ var Thermometer = (function(d3) {
 		_renderExtremes.call(this);
 		_renderMercury.call(this);
 		_renderAxis.call(this);
-
 	};
 
 
@@ -71,12 +71,14 @@ var Thermometer = (function(d3) {
 
 
 	Thermometer.prototype.setMaxValue = function(value) {
+	        if (!this._config.useExtremes) return;
 		this._value.max = value;
 		_update.call(this);
 	};
 
 
 	Thermometer.prototype.setMinValue = function(value) {
+	        if (!this._config.useExtremes) return;
 		this._value.min = value;
 		_update.call(this);
 	};
@@ -117,12 +119,13 @@ var Thermometer = (function(d3) {
 
 
 	function _updateMinimumMark() {
+	        if (!this._config.useExtremes) return;
 		this._svg
 			.select("." + _createCssClass.call(this, "min", "line"))
 			.attr("y1", this._axisData.scale(this._value.min))
 			.attr("y2", this._axisData.scale(this._value.min));
 
-		// Max temperature value
+		// Min temperature value
 		this._svg
 			.select("." + _createCssClass.call(this, "min", "label"))
 			.attr("y", this._axisData.scale(this._value.min) + 4);
@@ -130,6 +133,7 @@ var Thermometer = (function(d3) {
 
 
 	function _updateMaximumMark() {
+	        if (!this._config.useExtremes) return;
 		this._svg
 			.select("." + _createCssClass.call(this, "max", "line"))
 			.attr("y1", this._axisData.scale(this._value.max))
@@ -218,6 +222,8 @@ var Thermometer = (function(d3) {
 
 
 	function _renderExtremes() {
+	        if (!this._config.useExtremes) return;
+
 		// Max and min temperature lines
 		[this._value.min, this._value.max].forEach(function (t) {
 
@@ -276,6 +282,34 @@ var Thermometer = (function(d3) {
 			.style("fill", "url(#" + Thermometer.classPrefix + "-bulb-gradient)")
 			.style("stroke", this._config.mercuryColor)
 			.style("stroke-width", "2px");
+
+                // Stop if not explicitly noting the temperature level
+	        if (!this._config.noteLevel) return;
+
+		var label = +this._value.current,
+			textCol = "rgb(230, 0, 230)",
+			textOffset = 4;
+
+		this._svg
+			.append("line")
+			.attr("class", _createCssClass.call(this, label, "line"))
+			.attr("x1", this._config.width / 2 - this._config.tubeWidth / 2)
+			.attr("x2", this._config.width / 2 + this._config.tubeWidth / 2 + 22)
+			.attr("y1", this._axisData.scale(this._value.current))
+			.attr("y2", this._axisData.scale(this._value.current))
+			.style("stroke", this._config.borderColor)
+			.style("stroke-width", this._config.borderWidth + "px")
+			.style("shape-rendering", "crispEdges");
+
+		this._svg
+			.append("text")
+			.attr("class", _createCssClass.call(this, label, "label"))
+			.attr("x", this._config.width / 2 + this._config.tubeWidth / 2 + 2)
+			.attr("y", this._axisData.scale(this._value.current) + textOffset)
+			.attr("dy", "-0.72em")
+			.text(label)
+			.style("fill", textCol)
+			.style("font-size", "10px");
 	}
 
 
